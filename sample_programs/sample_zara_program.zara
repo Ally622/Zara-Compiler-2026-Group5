@@ -1,0 +1,8 @@
+# Sample Zara Program
+# Member 1 - Week 1 Symbol Table Demonstration
+
+Integer age = 20
+Float marks = 85.5
+String name = "Alisha"
+Array scores = [70, 80, 90]
+Stack history = [10, 20, 30]
