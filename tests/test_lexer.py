@@ -26,10 +26,53 @@ Stack history = [10, 20, 30]
     assert any(t["type"] == "DATA_TYPE" and t["value"] == "Array" for t in tokens)
     assert any(t["type"] == "DATA_TYPE" and t["value"] == "Stack" for t in tokens)
 
+    assert any(t["type"] == "INTEGER_LITERAL" and t["value"] == "20" for t in tokens)
     assert any(t["type"] == "FLOAT_LITERAL" and t["value"] == "85.5" for t in tokens)
     assert any(t["type"] == "STRING_LITERAL" and t["value"] == '"Rahab"' for t in tokens)
 
-    print("PASS: Valid Zara code is recognized.")
+    print("PASS: Data types, identifiers and literals are recognized.")
+
+
+def test_keywords():
+    code = "if else do while for function return class extends new"
+
+    tokens = tokenize(code)
+
+    keywords = [
+        "if", "else", "do", "while", "for",
+        "function", "return", "class", "extends", "new"
+    ]
+
+    for keyword in keywords:
+        assert any(
+            t["type"] == "KEYWORD" and t["value"] == keyword
+            for t in tokens
+        )
+
+    print("PASS: All Zara keywords are recognized.")
+
+
+def test_operators():
+    code = "= * / - > =="
+
+    tokens = tokenize(code)
+
+    expected_operators = {
+        "=": "ASSIGNMENT",
+        "*": "MULTIPLICATION",
+        "/": "DIVISION",
+        "-": "SUBTRACTION",
+        ">": "GREATER_THAN",
+        "==": "EQUALITY"
+    }
+
+    for operator, expected_type in expected_operators.items():
+        assert any(
+            t["type"] == expected_type and t["value"] == operator
+            for t in tokens
+        )
+
+    print("PASS: All six Zara operators are recognized.")
 
 
 def test_invalid_character():
@@ -55,6 +98,8 @@ def test_comments():
 
 if __name__ == "__main__":
     test_valid_tokens()
+    test_keywords()
+    test_operators()
     test_invalid_character()
     test_comments()
 
