@@ -75,7 +75,7 @@ The project is divided into the following components:
 |---|---|---|---|
 | 1 | Alisha Cherono | C026-01-2642/2024 | Week 1: Symbol Table; Week 8: Code Optimization; Week 9: Object-Oriented Programming |
 | 2 | Rahab Wairimu | C026-01-0727/2024 | Week 2: Lexical Analysis |
-| 3 | Jemimah Mumo | C026-01-0757/2024 | Week 3: Top-Down Parsing |
+| 3 | Jemimah Mumo | C026-01-0756/2024 | Week 3: Top-Down Parsing |
 | 4 | Ivy Gathoni | C026-01-0750/2024 | Week 4: Bottom-Up Parsing; Week 5: Semantic Analysis |
 | 5 | Morrison Njagi | C026-01-2422/2024 | Week 6: Syntax-Directed Translation; Week 7: Three-Address Code; Week 10: Machine Code Generation |
 
