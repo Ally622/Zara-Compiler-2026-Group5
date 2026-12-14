@@ -180,19 +180,11 @@ verified authorship or Git history.
 
 | Member | Assigned weeks | Features found and verification evidence | Status |
 |---|---|---|---|
-<<<<<<< Updated upstream
-| 1 | Alisha Cherono | C026-01-2642/2024 | Week 1: Symbol Table; Week 8: Code Optimization; Week 9: Object-Oriented Programming |
-| 2 | Rahab Wairimu | C026-01-0727/2024 | Week 2: Lexical Analysis |
-| 3 | Jemimah Mumo | C026-01-0756/2024 | Week 3: Top-Down Parsing |
-| 4 | Ivy Gathoni | C026-01-0750/2024 | Week 4: Bottom-Up Parsing; Week 5: Semantic Analysis |
-| 5 | Morrison Njagi | C026-01-2422/2024 | Week 6: Syntax-Directed Translation; Week 7: Three-Address Code; Week 10: Machine Code Generation |
-=======
 | **Alisha Cherono** (`C026-01-2642/2024`) | Week 1: Symbol Table; Week 8: Code Optimization; Week 9: OOP | Week 1: standalone `SymbolTable`, `zara_reader.py`, `tests/test_symbol_table.py`, and `sample_zara_program.zara`. Week 8: optimizer and optimized demo; `tests/test_optimizer.py`, `tests/test_machine_code_generator.py`, and `week8_optimization.zara`. Week 9: parser, semantic and TAC extensions; `tests/test_oop.py`, `week9_oop.zara`, and `week9_oop_invalid.zara`. | Week 1 CRUD and built-in type validation are implemented and tested; class metadata methods are present but not directly covered by that test file. Week 8 is implemented for supported TAC patterns. Week 9 is implemented through parsing, semantic checks and TAC for a subset; constructors and assembly backend support are missing. |
 | **Rahab Wairimu** (`C026-01-0727/2024`) | Week 2: Lexical Analysis | `src/lexer/lexer.py`; `tests/test_lexer.py`; lexing is also exercised by parser, integration and sample checks. | Implemented for the token set used by current grammars. |
 | **Jemimah Mumo** (`C026-01-0756/2024`) | Week 3: Top-Down Parsing | `src/parser/parser.py`; `tests/test_parser.py`. | Implemented for the supported grammar with syntax-error collection and recovery. No unary operators or standalone `while` statement. |
 | **Ivy Gathoni** (`C026-01-0750/2024`) | Week 4: Bottom-Up Parsing; Week 5: Semantic Analysis | SLR parsers in `src/bottom_up_parser/`; semantic checks in `src/semantic_analyzer/semantic_analyzer.py`; `tests/test_bottom_up_parser.py`, `tests/test_control_flow_parser.py`, `tests/test_semantic_analyzer.py`, and `tests/test_integration.py`. | Bottom-up parsers implemented for separate arithmetic/control-flow subsets. Core semantic analysis implemented and extended for OOP; constructor validation and some broader type rules remain absent. |
 | **Morrison Njagi** (`C026-01-2422/2024`) | Week 6: Syntax-Directed Translation; Week 7: Three-Address Code; Week 10: Machine Code Generation | `src/syntax_directed_translation/translator.py`, `src/intermediate_code/tac_generator.py`, `src/code_generator/machine_code_generator.py`; tests `test_syntax_directed_translation.py`, `test_tac_generator.py`, and `test_machine_code_generator.py`. | Translator and TAC generator cover core AST constructs; the translator lacks OOP AST nodes. The assembly-like backend covers basic TAC but does not support class/OOP TAC, arrays or floating-point operands. It is a prototype, not a native backend. |
->>>>>>> Stashed changes
 
 ## Samples and verified behavior
 
