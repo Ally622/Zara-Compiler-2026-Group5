@@ -60,4 +60,7 @@ TERMINATOR           ::= SEMICOLON | LINE_BOUNDARY | END_OF_PROGRAM | RBRACE
 - The lexer removes newline tokens but retains each token's line number. The parser therefore accepts a line change as a statement boundary, as well as a semicolon.
 - The `for` loop uses semicolons to separate its initializer, condition, and update sections.
 - Function parameters are written as a data type followed by an identifier.
+- Class declarations use `class Name { ... }`; inheritance uses `class Child extends Parent { ... }`.
+- Methods use the existing function syntax inside class bodies. Objects are declared as `ClassName objectName = new ClassName()` and members use `object.member`.
+- `this` refers to the current class instance inside a method.
 - This grammar covers the Member 3 top-down parsing assignment; class and inheritance implementation remains with the group member assigned to object-oriented programming.

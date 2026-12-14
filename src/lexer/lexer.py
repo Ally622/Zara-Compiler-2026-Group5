@@ -38,6 +38,7 @@ TOKEN_SPECIFICATION = [
     ("MULTIPLICATION", r"\*"),
     ("DIVISION", r"/"),
     ("SUBTRACTION", r"-"),
+    ("ADDITION", r"\+"),
     ("GREATER_THAN", r">"),
     ("IDENTIFIER", r"[a-zA-Z_][a-zA-Z0-9_]*"),
     ("LBRACKET", r"\["),

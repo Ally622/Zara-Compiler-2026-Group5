@@ -61,6 +61,13 @@ class TACGenerator:
             value = self.generate_expression(node["value"])
             self.instructions.append(f"{node['name']} = {value}")
 
+        elif node_type == "MemberAssignment":
+            value = self.generate_expression(node["value"])
+            object_value = self.generate_expression(node["object"])
+            self.instructions.append(
+                f"{object_value}.{node['member']} = {value}"
+            )
+
         elif node_type == "ExpressionStatement":
             self.generate_expression(node["expression"])
 
@@ -159,6 +166,24 @@ class TACGenerator:
 
             self.instructions.append("end function")
 
+        elif node_type == "ClassDeclaration":
+            self.instructions.append(f"class {node['name']}")
+            if node.get("base"):
+                self.instructions[-1] += f" extends {node['base']}"
+
+            for attribute in node["attributes"]:
+                name = attribute["name"]
+                data_type = attribute["data_type"]
+                self.instructions.append(f"attribute {name}: {data_type}")
+                if attribute.get("initializer") is not None:
+                    value = self.generate_expression(attribute["initializer"])
+                    self.instructions.append(f"{name} = {value}")
+
+            for method in node["methods"]:
+                self.generate_statement(method)
+
+            self.instructions.append(f"end class {node['name']}")
+
         else:
             raise ValueError(
                 f"Unsupported statement type: {node_type}"
@@ -206,17 +231,16 @@ class TACGenerator:
 
         elif node_type == "CallExpression":
             callee = node["callee"]
+            if not isinstance(callee, dict):
+                raise ValueError("Invalid call expression callee.")
 
-            if (
-                not isinstance(callee, dict)
-                or callee.get("type") != "Identifier"
-            ):
-                raise ValueError(
-                    "TAC function calls currently require "
-                    "a simple function identifier."
-                )
-
-            function_name = callee["name"]
+            if callee.get("type") == "Identifier":
+                function_name = callee["name"]
+            elif callee.get("type") == "MemberAccess":
+                object_name = self.generate_expression(callee["object"])
+                function_name = f"{object_name}.{callee['member']}"
+            else:
+                raise ValueError("Unsupported TAC call expression callee.")
 
             arguments = [
                 self.generate_expression(argument)
@@ -236,9 +260,25 @@ class TACGenerator:
             return temp
 
         elif node_type == "MemberAccess":
-            raise ValueError(
-                "Member access TAC is not yet implemented."
+            object_name = self.generate_expression(node["object"])
+            temp = self.new_temp()
+            self.instructions.append(
+                f"{temp} = {object_name}.{node['member']}"
             )
+            return temp
+
+        elif node_type == "ObjectCreation":
+            arguments = [
+                self.generate_expression(argument)
+                for argument in node["arguments"]
+            ]
+            for argument in arguments:
+                self.instructions.append(f"param {argument}")
+            temp = self.new_temp()
+            self.instructions.append(
+                f"{temp} = new {node['class_name']}, {len(arguments)}"
+            )
+            return temp
 
         else:
             raise ValueError(

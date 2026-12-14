@@ -1,0 +1,26 @@
+# Week 9 - classes, objects, inheritance and methods
+
+class Person {
+    Integer age = 20
+
+    function setAge(Integer value) {
+        this.age = value
+    }
+
+    function getAge() {
+        return this.age
+    }
+}
+
+class Employee extends Person {
+    function getAge() {
+        return this.age
+    }
+}
+
+Person person = new Person()
+person.setAge(25)
+Integer personAge = person.getAge()
+
+Employee employee = new Employee()
+Integer employeeAge = employee.getAge()

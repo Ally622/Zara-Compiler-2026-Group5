@@ -1,0 +1,17 @@
+# Week 8 - Code optimization demonstration
+function consume(Integer value) {
+    return value
+}
+
+function calculate(Integer a, Integer b) {
+    for (Integer i = 10; i > 0; i = i - 1) {
+        Integer invariant = a * b
+        Integer variant = invariant + i
+        consume(variant)
+    }
+}
+
+Integer unused = 100
+Integer folded = 10 * 5
+consume(folded)
+calculate(3, 4)

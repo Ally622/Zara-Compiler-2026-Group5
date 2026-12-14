@@ -25,6 +25,8 @@ class SemanticAnalyzer:
 
         # Function signatures are stored separately.
         self.functions = {}
+        self.classes = {}
+        self.current_class = None
 
         self.errors = []
         self.current_function = None
@@ -45,7 +47,11 @@ class SemanticAnalyzer:
     def declare_variable(self, name, data_type):
         """Declare a variable in the current scope."""
 
-        if data_type not in self.DATA_TYPES:
+        if data_type not in self.DATA_TYPES and data_type not in self.classes:
+            if data_type not in self.DATA_TYPES:
+                raise SemanticError(
+                    f"Class '{data_type}' has not been declared for object '{name}'."
+                )
             raise SemanticError(
                 f"Unsupported data type '{data_type}' for variable '{name}'."
             )
@@ -135,6 +141,16 @@ class SemanticAnalyzer:
 
         # Variable reference
         if node_type == "Identifier":
+            if node["name"] in {"self", "this"} and self.current_class is not None:
+                return self.current_class
+            if self.current_class is not None:
+                try:
+                    attribute = self.lookup_class_member(
+                        self.current_class, "attribute", node["name"]
+                    )
+                    return attribute["type"]
+                except SemanticError:
+                    pass
             variable = self.lookup_variable(node["name"])
             return variable["type"]
 
@@ -191,11 +207,36 @@ class SemanticAnalyzer:
         if node_type == "CallExpression":
 
             callee = node["callee"]
+            if callee.get("type") == "MemberAccess":
+                object_type = self.analyze_expression(callee["object"])
+                if object_type not in self.classes:
+                    raise SemanticError(
+                        f"Cannot call method '{callee['member']}': "
+                        f"'{object_type}' is not a declared class."
+                    )
+
+                method_name = callee["member"]
+                method = self.lookup_class_member(object_type, "method", method_name)
+                arguments = node["arguments"]
+                parameters = method["parameters"]
+
+                if len(arguments) != len(parameters):
+                    raise SemanticError(
+                        f"Method '{object_type}.{method_name}' expects "
+                        f"{len(parameters)} argument(s), "
+                        f"but received {len(arguments)}."
+                    )
+
+                for parameter, argument in zip(parameters, arguments):
+                    argument_type = self.analyze_expression(argument)
+                    self.check_assignment_type(
+                        parameter["data_type"], argument_type, parameter["name"]
+                    )
+
+                return method["return_type"] or "Unknown"
 
             if callee.get("type") != "Identifier":
-                raise SemanticError(
-                    "Only named function calls are currently supported."
-                )
+                raise SemanticError("Unsupported call expression.")
 
             function_name = callee["name"]
 
@@ -229,10 +270,24 @@ class SemanticAnalyzer:
             return function["return_type"] or "Unknown"
 
         if node_type == "MemberAccess":
-            raise SemanticError(
-                "Member access requires class/object semantic support, "
-                "which is not yet implemented."
-            )
+            object_type = self.analyze_expression(node["object"])
+            if object_type not in self.classes:
+                raise SemanticError(
+                    f"Invalid member access: '{object_type}' is not a class type."
+                )
+            return self.lookup_class_member(
+                object_type, "attribute", node["member"]
+            )["type"]
+
+        if node_type == "ObjectCreation":
+            class_name = node["class_name"]
+            if class_name not in self.classes:
+                raise SemanticError(
+                    f"Class '{class_name}' has not been declared."
+                )
+            for argument in node["arguments"]:
+                self.analyze_expression(argument)
+            return class_name
 
         raise SemanticError(
             f"Unsupported expression node '{node_type}'."
@@ -274,6 +329,125 @@ class SemanticAnalyzer:
     # --------------------------------------------------
     # FUNCTION REGISTRATION
     # --------------------------------------------------
+
+    def register_classes(self, statements):
+        """Register classes and their direct attributes and methods."""
+        for statement in statements:
+            if statement.get("type") != "ClassDeclaration":
+                continue
+
+            name = statement["name"]
+            base = statement.get("base")
+            if name in self.classes:
+                self.errors.append(f"Class '{name}' has already been declared.")
+                continue
+
+            attributes = {}
+            for attribute in statement["attributes"]:
+                attr_name = attribute["name"]
+                attr_type = attribute["data_type"]
+                if attr_name in attributes:
+                    self.errors.append(
+                        f"Attribute '{attr_name}' has already been declared in class '{name}'."
+                    )
+                else:
+                    attributes[attr_name] = {
+                        "type": attr_type,
+                        "initializer": attribute.get("initializer"),
+                    }
+
+            methods = {}
+            for method in statement["methods"]:
+                method_name = method["name"]
+                if method_name in methods:
+                    self.errors.append(
+                        f"Method '{method_name}' has already been declared in class '{name}'."
+                    )
+                    continue
+                methods[method_name] = {
+                    "parameters": method["parameters"],
+                    "return_type": None,
+                    "node": method,
+                }
+
+            self.classes[name] = {
+                "base": base,
+                "attributes": attributes,
+                "methods": methods,
+                "node": statement,
+            }
+
+        # Validate bases and circular inheritance.
+        for name, class_info in self.classes.items():
+            base = class_info["base"]
+            if base is None:
+                continue
+            if base not in self.classes:
+                self.errors.append(
+                    f"Class '{name}' cannot inherit from undefined class '{base}'."
+                )
+
+        for name in self.classes:
+            if self._inheritance_cycle(name, set()):
+                self.errors.append(
+                    f"Circular inheritance detected in class '{name}'."
+                )
+
+        for name, class_info in self.classes.items():
+            base = class_info["base"]
+            if base is None:
+                continue
+            for method_name, method in class_info["methods"].items():
+                try:
+                    base_method = self.lookup_class_member(
+                        base, "method", method_name
+                    )
+                except SemanticError:
+                    continue
+                if len(method["parameters"]) != len(base_method["parameters"]):
+                    self.errors.append(
+                        f"Method '{name}.{method_name}' must have the same "
+                        f"parameter count as base method '{base}.{method_name}'."
+                    )
+
+    def _inheritance_cycle(self, class_name, visited):
+        if class_name in visited:
+            return True
+        visited = set(visited)
+        visited.add(class_name)
+        base = self.classes[class_name]["base"]
+        if base is None:
+            return False
+        if base not in self.classes:
+            return False
+        return self._inheritance_cycle(base, visited)
+
+    def lookup_class_member(self, class_name, member_kind, member_name):
+        """Resolve an inherited attribute or method."""
+        current = class_name
+        visited = set()
+        while current is not None:
+            if current in visited:
+                raise SemanticError(
+                    f"Circular inheritance detected for class '{class_name}'."
+                )
+            visited.add(current)
+            if current not in self.classes:
+                break
+            class_info = self.classes[current]
+            collection = (
+                class_info["attributes"]
+                if member_kind == "attribute"
+                else class_info["methods"]
+            )
+            if member_name in collection:
+                return collection[member_name]
+            current = class_info["base"]
+
+        kind = "attribute" if member_kind == "attribute" else "method"
+        raise SemanticError(
+            f"Undefined {kind} '{member_name}' in class '{class_name}'."
+        )
 
     def register_functions(self, statements):
         """Register function signatures before analyzing statements."""
@@ -331,6 +505,43 @@ class SemanticAnalyzer:
             return
 
         statement_type = statement.get("type")
+
+        if statement_type == "ClassDeclaration":
+            if statement["name"] not in self.classes:
+                return
+            previous_class = self.current_class
+            self.current_class = statement["name"]
+            try:
+                for attribute in statement["attributes"]:
+                    attribute_type = attribute["data_type"]
+                    initializer = attribute.get("initializer")
+                    if initializer is not None:
+                        actual = self.analyze_expression(initializer)
+                        self.check_assignment_type(
+                            attribute_type, actual, attribute["name"]
+                        )
+
+                for method in statement["methods"]:
+                    self.analyze_statement(method)
+            finally:
+                self.current_class = previous_class
+            return
+
+        if statement_type == "MemberAssignment":
+            object_type = self.analyze_expression(statement["object"])
+            if object_type not in self.classes:
+                raise SemanticError(
+                    f"Cannot modify member '{statement['member']}': "
+                    f"'{object_type}' is not a class type."
+                )
+            attribute = self.lookup_class_member(
+                object_type, "attribute", statement["member"]
+            )
+            actual_type = self.analyze_expression(statement["value"])
+            self.check_assignment_type(
+                attribute["type"], actual_type, statement["member"]
+            )
+            return
 
         # Variable declaration
         if statement_type == "VariableDeclaration":
@@ -409,11 +620,14 @@ class SemanticAnalyzer:
         elif statement_type == "FunctionDeclaration":
 
             name = statement["name"]
-
-            if name not in self.functions:
-                return
-
-            function = self.functions[name]
+            if self.current_class is not None:
+                function = self.lookup_class_member(
+                    self.current_class, "method", name
+                )
+            else:
+                if name not in self.functions:
+                    return
+                function = self.functions[name]
 
             previous_function = self.current_function
             self.current_function = name
@@ -448,7 +662,12 @@ class SemanticAnalyzer:
             else:
                 return_type = self.analyze_expression(value)
 
-            function = self.functions[self.current_function]
+            if self.current_class is not None:
+                function = self.lookup_class_member(
+                    self.current_class, "method", self.current_function
+                )
+            else:
+                function = self.functions[self.current_function]
             previous_type = function["return_type"]
 
             if previous_type is None:
@@ -498,6 +717,8 @@ class SemanticAnalyzer:
         self.errors = []
         self.scopes = [{}]
         self.functions = {}
+        self.classes = {}
+        self.current_class = None
         self.current_function = None
 
         if isinstance(ast, dict):
@@ -513,7 +734,8 @@ class SemanticAnalyzer:
                 for error in syntax_errors
             )
 
-        # Register all function signatures first.
+        # Register classes and functions before statement analysis.
+        self.register_classes(statements)
         self.register_functions(statements)
 
         # Analyze statements individually to continue after errors.

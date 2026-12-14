@@ -4,6 +4,22 @@ class SymbolTable:
     # Initialize an empty symbol table
     def __init__(self):
         self.symbols = {}
+        self.classes = {}
+
+    def add_class(self, name, base=None, attributes=None, methods=None):
+        """Register a Zara class and its direct members."""
+        if name in self.classes:
+            print("Error: Class already exists.")
+            return False
+        self.classes[name] = {
+            "base": base,
+            "attributes": attributes or {},
+            "methods": methods or {},
+        }
+        return True
+
+    def lookup_class(self, name):
+        return self.classes.get(name)
 
     # Check whether a data type is supported and its value is valid
     def is_valid_type(self, data_type, value):

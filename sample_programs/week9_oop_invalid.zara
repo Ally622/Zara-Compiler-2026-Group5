@@ -1,0 +1,7 @@
+# Invalid OOP examples for semantic error detection
+
+class Child extends MissingBase {
+}
+
+Child first = new Child()
+first.unknown = 10

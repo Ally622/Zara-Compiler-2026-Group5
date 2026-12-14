@@ -2,6 +2,7 @@
 import unittest
 
 from src.code_generator.machine_code_generator import MachineCodeGenerator
+from src.intermediate_code.optimizer import IntermediateCodeOptimizer
 
 
 class TestMachineCodeGenerator(unittest.TestCase):
@@ -33,6 +34,24 @@ class TestMachineCodeGenerator(unittest.TestCase):
         output = self.generator.generate(tac)
 
         self.assertIn("SUB R3, R1, R2", output)
+
+    def test_optimized_tac_generates_optimized_assembly(self):
+        original_tac = [
+            "t1 = 2 * 3",
+            "t2 = 10 - t1",
+            "result = t2",
+            "param result",
+            "t3 = call print, 1",
+        ]
+        optimized_tac = IntermediateCodeOptimizer().optimize(original_tac)
+
+        self.assertIn("t1 = 2 * 3", original_tac)
+        self.assertIn("result = 4", optimized_tac)
+        assembly = self.generator.generate(optimized_tac)
+
+        self.assertFalse(any(item.startswith("MUL ") for item in assembly))
+        self.assertFalse(any(item.startswith("SUB ") for item in assembly))
+        self.assertTrue(any("LOADI" in item and ", 4" in item for item in assembly))
 
     def test_variable_assignment(self):
         tac = ["result = age"]
